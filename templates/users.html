@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-people me-2"></i>User Management</h2>
+
+<div class="row g-4">
+    {% if session.can_create_users %}
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Create User</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('users.create') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select name="role" class="form-select">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="operator">Operator</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">EC2 Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_ec2" id="can_view_ec2" checked>
+                            <label class="form-check-label" for="can_view_ec2">View EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_start_ec2" id="can_start_ec2">
+                            <label class="form-check-label" for="can_start_ec2">Start EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_stop_ec2" id="can_stop_ec2">
+                            <label class="form-check-label" for="can_stop_ec2">Stop EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_add_ec2" id="can_add_ec2">
+                            <label class="form-check-label" for="can_add_ec2">Add EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_delete_ec2" id="can_delete_ec2">
+                            <label class="form-check-label" for="can_delete_ec2">Delete EC2</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">RDS Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_rds" id="can_view_rds" checked>
+                            <label class="form-check-label" for="can_view_rds">View RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_start_rds" id="can_start_rds">
+                            <label class="form-check-label" for="can_start_rds">Start RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_stop_rds" id="can_stop_rds">
+                            <label class="form-check-label" for="can_stop_rds">Stop RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_add_rds" id="can_add_rds">
+                            <label class="form-check-label" for="can_add_rds">Add RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_delete_rds" id="can_delete_rds">
+                            <label class="form-check-label" for="can_delete_rds">Delete RDS</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_logs" id="can_view_logs" checked>
+                            <label class="form-check-label" for="can_view_logs">View Logs</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_create_users" id="can_create_users">
+                            <label class="form-check-label" for="can_create_users">Create Users</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Create User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="{% if session.can_create_users %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card">
+            <div class="card-body">
+                {% if users %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>EC2</th>
+                                <th>RDS</th>
+                                <th>Logs</th>
+                                <th>Users</th>
+                                {% if session.can_create_users %}<th>Actions</th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <strong>{{ user.username }}</strong><br>
+                                    <span class="badge bg-{{ 'primary' if user.role == 'admin' else 'secondary' if user.role == 'operator' else 'info' }}">{{ user.role }}</span>
+                                </td>
+                                <td>
+                                    {% if user.can_view_ec2 %}<span class="badge bg-info">View</span>{% endif %}
+                                    {% if user.can_start_ec2 %}<span class="badge bg-success">Start</span>{% endif %}
+                                    {% if user.can_stop_ec2 %}<span class="badge bg-danger">Stop</span>{% endif %}
+                                    {% if user.can_add_ec2 %}<span class="badge bg-warning">Add</span>{% endif %}
+                                    {% if user.can_delete_ec2 %}<span class="badge bg-dark">Del</span>{% endif %}
+                                </td>
+                                <td>
+                                    {% if user.can_view_rds %}<span class="badge bg-info">View</span>{% endif %}
+                                    {% if user.can_start_rds %}<span class="badge bg-success">Start</span>{% endif %}
+                                    {% if user.can_stop_rds %}<span class="badge bg-danger">Stop</span>{% endif %}
+                                    {% if user.can_add_rds %}<span class="badge bg-warning">Add</span>{% endif %}
+                                    {% if user.can_delete_rds %}<span class="badge bg-dark">Del</span>{% endif %}
+                                </td>
+                                <td>{% if user.can_view_logs %}<span class="badge bg-info">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+                                <td>{% if user.can_create_users %}<span class="badge bg-warning">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+                                {% if session.can_create_users %}
+                                <td>
+                                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editModal{{ user.id }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {% if user.id != session.user_id %}
+                                    <a href="{{ url_for('users.delete', user_id=user.id) }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0 py-4">No users</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for user in users %}
+<div class="modal fade" id="editModal{{ user.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit: {{ user.username }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('users.update') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select name="role" class="form-select">
+                            <option value="user" {% if user.role == 'user' %}selected{% endif %}>User</option>
+                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                            <option value="operator" {% if user.role == 'operator' %}selected{% endif %}>Operator</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">EC2 Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_ec2" id="edit_can_view_ec2_{{ user.id }}" {% if user.can_view_ec2 %}checked{% endif %}>
+                            <label class="form-check-label">View EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_start_ec2" id="edit_can_start_ec2_{{ user.id }}" {% if user.can_start_ec2 %}checked{% endif %}>
+                            <label class="form-check-label">Start EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_stop_ec2" id="edit_can_stop_ec2_{{ user.id }}" {% if user.can_stop_ec2 %}checked{% endif %}>
+                            <label class="form-check-label">Stop EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_add_ec2" id="edit_can_add_ec2_{{ user.id }}" {% if user.can_add_ec2 %}checked{% endif %}>
+                            <label class="form-check-label">Add EC2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_delete_ec2" id="edit_can_delete_ec2_{{ user.id }}" {% if user.can_delete_ec2 %}checked{% endif %}>
+                            <label class="form-check-label">Delete EC2</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">RDS Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_rds" id="edit_can_view_rds_{{ user.id }}" {% if user.can_view_rds %}checked{% endif %}>
+                            <label class="form-check-label">View RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_start_rds" id="edit_can_start_rds_{{ user.id }}" {% if user.can_start_rds %}checked{% endif %}>
+                            <label class="form-check-label">Start RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_stop_rds" id="edit_can_stop_rds_{{ user.id }}" {% if user.can_stop_rds %}checked{% endif %}>
+                            <label class="form-check-label">Stop RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_add_rds" id="edit_can_add_rds_{{ user.id }}" {% if user.can_add_rds %}checked{% endif %}>
+                            <label class="form-check-label">Add RDS</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_delete_rds" id="edit_can_delete_rds_{{ user.id }}" {% if user.can_delete_rds %}checked{% endif %}>
+                            <label class="form-check-label">Delete RDS</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_view_logs" id="edit_can_view_logs_{{ user.id }}" {% if user.can_view_logs %}checked{% endif %}>
+                            <label class="form-check-label">View Logs</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="can_create_users" id="edit_can_create_users_{{ user.id }}" {% if user.can_create_users %}checked{% endif %}>
+                            <label class="form-check-label">Create Users</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

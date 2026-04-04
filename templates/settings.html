@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-gear me-2"></i>Settings</h2>
+
+<div class="row">
+    {% if session.get('is_admin') %}
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cloud me-2"></i>AWS Credentials</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('profile.update_aws_credentials') }}" id="aws-credentials-form">
+                    <div class="mb-3">
+                        <label class="form-label">Access Key ID</label>
+                        <input type="text" name="access_key" class="form-control" placeholder="AKIA..." value="">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Secret Access Key</label>
+                        <input type="password" name="secret_key" class="form-control" placeholder="Your secret key">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Default Region</label>
+                        <input type="text" name="region" class="form-control" placeholder="us-east-1" value="ap-south-1">
+                    </div>
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-secondary" id="test-connection-btn">Test Connection</button>
+                        <span id="test-connection-result"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update AWS Credentials</button>
+                </form>
+
+                <script>
+                document.getElementById('test-connection-btn').addEventListener('click', function() {
+                    var form = document.getElementById('aws-credentials-form');
+                    var formData = new FormData(form);
+                    var resultSpan = document.getElementById('test-connection-result');
+                    var btn = this;
+                    
+                    btn.disabled = true;
+                    btn.textContent = 'Testing...';
+                    resultSpan.innerHTML = '';
+                    
+                    fetch('{{ url_for("profile.test_aws_credentials") }}', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            resultSpan.innerHTML = '<span class="text-success ms-2">' + data.message + '</span>';
+                        } else {
+                            resultSpan.innerHTML = '<span class="text-danger ms-2">' + data.message + '</span>';
+                        }
+                    })
+                    .catch(error => {
+                        resultSpan.innerHTML = '<span class="text-danger ms-2">Error: ' + error.message + '</span>';
+                    })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.textContent = 'Test Connection';
+                    });
+                });
+                </script>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-card-image me-2"></i>Change Logo</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Current Logo</label>
+                        <div class="border rounded p-3 text-center bg-light">
+                            {% if logo %}
+                            <img src="{{ url_for('profile.get_logo', filename=logo) }}" style="max-height: 60px; max-width: 200px;">
+                            {% else %}
+                            <p class="text-muted mb-0">No logo uploaded</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Upload New Logo</label>
+                        <input type="file" name="logo" class="form-control" accept="image/png,image/jpeg,image/jpg">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Logo</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  webapp:
+    build: .
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./instance:/app/instance
+      - ./static/uploads:/app/static/uploads
+    env_file:
+      - .env
+    environment:
+      - AWS_DEFAULT_REGION=ap-south-1
+    command: >
+      sh -c "python setup.py --db-path /app/instance/app.db --admin admin admin --skip-env &&
+             python run.py"
+    restart: unless-stopped

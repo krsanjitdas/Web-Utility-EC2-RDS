@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-box-seam me-2"></i>EC2 Instances</h2>
+
+<div class="row g-4">
+{% if session.can_add_ec2 %}
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Add EC2</h5>
+                <a href="{{ url_for('ec2.discover') }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-search"></i> Discover
+                </a>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('ec2.add') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Instance ID</label>
+                        <input type="text" name="instance_id" class="form-control" placeholder="i-0abc123..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="My Server" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Region</label>
+                        <input type="text" name="region" class="form-control" placeholder="ap-south-1" value="ap-south-1" required>
+                        <small class="text-muted">e.g., us-east-1, ap-south-1, eu-west-1</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Add Instance</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="{% if session.can_add_ec2 %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card">
+            <div class="card-body">
+                {% if instances %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Name</th>
+                                <th>Instance ID</th>
+                                <th>Region</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ec2 in instances %}
+                            <tr>
+                                <td>
+                                    {% set status = ec2.status %}
+                                    {% if status.startswith('error:') %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status.replace('error: ', '') }}</span>
+                                    </span>
+                                    {% elif status in ['starting', 'stopping', 'pending'] %}
+                                    <span class="status-indicator status-pending" title="Processing..."></span>
+                                    {% elif status == 'running' %}
+                                    <span class="status-indicator status-running" title="Running"></span>
+                                    {% elif status == 'stopped' %}
+                                    <span class="status-indicator status-stopped" title="Stopped"></span>
+                                    {% else %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status }}</span>
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ec2.name }}</td>
+                                <td><code>{{ ec2.instance_id }}</code></td>
+                                <td>{{ ec2.region }}</td>
+                                <td>
+                                    {% if status == 'running' %}
+                                    <a href="{{ url_for('ec2.stop', instance_id=ec2.id) }}" class="btn btn-danger btn-sm">
+                                        <i class="bi bi-stop-fill"></i>
+                                    </a>
+                                    {% elif status in ['stopped'] %}
+                                    <a href="{{ url_for('ec2.start', instance_id=ec2.id) }}" class="btn btn-success btn-sm">
+                                        <i class="bi bi-play-fill"></i>
+                                    </a>
+                                    {% elif status in ['starting', 'stopping', 'pending'] %}
+                                    <button class="btn btn-secondary btn-sm" disabled>
+                                        <i class="bi bi-hourglass-split"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if session.can_delete_ec2 and status not in ['starting', 'stopping', 'pending'] %}
+                                    <a href="{{ url_for('ec2.delete_instance', instance_id=ec2.id) }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Remove this instance?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0 py-4">No EC2 instances added yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

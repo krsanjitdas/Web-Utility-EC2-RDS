@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>EC2 & RDS Manager - Setup Guide</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        h2 { color: #34495e; margin-top: 30px; }
+        h3 { color: #7f8c8d; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background: #3498db; color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+        ul, ol { margin: 10px 0; }
+        li { margin: 5px 0; }
+    </style>
+</head>
+<body>
+<h1 id="ec2-rds-manager-setup-guide">EC2 &amp; RDS Manager - Setup Guide</h1>
+<p>A Flask-based web utility for managing AWS EC2 and RDS instances with user authentication, role-based access control, and activity logging.</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol>
+<li><a href="#prerequisites">Prerequisites</a></li>
+<li><a href="#aws-credentials-setup">AWS Credentials Setup</a></li>
+<li><a href="#project-structure">Project Structure</a></li>
+<li><a href="#running-with-docker">Running with Docker</a></li>
+<li><a href="#first-time-setup">First Time Setup</a></li>
+<li><a href="#configuration-options">Configuration Options</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ol>
+<hr />
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Docker installed on target system</li>
+<li>AWS IAM user with appropriate permissions</li>
+<li>Web browser to access the application</li>
+</ul>
+<hr />
+<h2 id="aws-credentials-setup">AWS Credentials Setup</h2>
+<h3 id="step-1-create-iam-user">Step 1: Create IAM User</h3>
+<ol>
+<li>Go to AWS Console → IAM → Users</li>
+<li>Click "Add users"</li>
+<li>Create a new user (e.g., <code>ec2-rds-manager</code>)</li>
+<li>Select "Access key - Programmatic access"</li>
+</ol>
+<h3 id="step-2-attach-permissions">Step 2: Attach Permissions</h3>
+<p>Create a custom policy with these permissions:</p>
+<p><code>json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeInstances",
+                "ec2:DescribeInstanceStatus",
+                "ec2:StartInstances",
+                "ec2:StopInstances",
+                "rds:DescribeDBInstances",
+                "rds:DescribeDBInstanceStatuses",
+                "rds:StartDBInstance",
+                "rds:StopDBInstance"
+            ],
+            "Resource": "*"
+        }
+    ]
+}</code></p>
+<h3 id="step-3-get-credentials">Step 3: Get Credentials</h3>
+<ol>
+<li>After creating the user, download the CSV or copy:</li>
+<li><strong>Access Key ID</strong>: e.g., <code>AKIAIOSFODNN7EXAMPLE</code></li>
+<li><strong>Secret Access Key</strong>: e.g., <code>wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY</code></li>
+</ol>
+<hr />
+<h2 id="project-structure">Project Structure</h2>
+<p><code>stage-ec2-on/
+└── app/
+    ├── Dockerfile           # Docker image definition
+    ├── docker-compose.yml   # Docker Compose configuration
+    ├── requirements.txt     # Python dependencies
+    ├── run.py              # Application entry point
+    ├── core/
+    │   ├── config.py       # Configuration (AWS credentials here)
+    │   ├── database.py    # SQLite database manager
+    │   ├── auth.py        # Authentication &amp; permissions
+    │   └── aws_client.py  # AWS boto3 wrapper
+    ├── models/             # Data models
+    ├── views/              # Flask routes
+    ├── templates/          # HTML templates
+    └── instance/           # SQLite database (created on first run)</code></p>
+<hr />
+<h2 id="running-with-docker">Running with Docker</h2>
+<h3 id="option-1-using-docker-compose-recommended">Option 1: Using Docker Compose (Recommended)</h3>
+<p><strong>Step 1: Copy files to target system</strong></p>
+<p>Transfer the entire <code>app/</code> folder to your target system.</p>
+<p><strong>Step 2: Configure AWS credentials</strong></p>
+<p>Edit <code>docker-compose.yml</code> and replace the placeholder values:</p>
+<p><code>yaml
+environment:
+  - SECRET_KEY=your-secret-key-change-in-production
+  - AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE      # Replace with your Access Key
+  - AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/...     # Replace with your Secret Key
+  - AWS_DEFAULT_REGION=us-east-1                # Change if needed</code></p>
+<p><strong>Step 3: Build and run</strong></p>
+<p><code>bash
+cd /path/to/app
+docker-compose up -d --build</code></p>
+<p><strong>Step 4: Verify container is running</strong></p>
+<p><code>bash
+docker-compose ps</code></p>
+<p><strong>Step 5: Access the application</strong></p>
+<p>Open your browser and navigate to:
+<code>http://localhost:5000</code></p>
+<hr />
+<h3 id="option-2-using-docker-directly">Option 2: Using Docker Directly</h3>
+<p><strong>Step 1: Build the image</strong></p>
+<p><code>bash
+cd /path/to/app
+docker build -t ec2-rds-manager .</code></p>
+<p><strong>Step 2: Run the container</strong></p>
+<p><code>bash
+docker run -d \
+  --name ec2-rds-manager \
+  -p 5000:5000 \
+  -e AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE \
+  -e AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/... \
+  -e AWS_DEFAULT_REGION=us-east-1 \
+  -e SECRET_KEY=your-secret-key \
+  -v $(pwd)/instance:/app/instance \
+  -v $(pwd)/static/uploads:/app/static/uploads \
+  ec2-rds-manager</code></p>
+<hr />
+<h2 id="first-time-setup">First Time Setup</h2>
+<h3 id="default-credentials">Default Credentials</h3>
+<p>After first run, the application creates a default admin user:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Username</td>
+<td><code>admin</code></td>
+</tr>
+<tr>
+<td>Password</td>
+<td><code>admin123</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="important-change-default-password">Important: Change Default Password</h3>
+<ol>
+<li>Login with <code>admin</code> / <code>admin123</code></li>
+<li>Go to <strong>Profile</strong> in the navigation</li>
+<li>Change your password immediately</li>
+</ol>
+<h3 id="adding-ec2rds-instances">Adding EC2/RDS Instances</h3>
+<p><strong>To add an EC2 instance:</strong></p>
+<ol>
+<li>Click <strong>EC2</strong> in the navigation</li>
+<li>Click <strong>Add EC2 Instance</strong> button</li>
+<li>Enter:</li>
+<li><strong>Instance ID</strong>: e.g., <code>i-0abc123def456789a</code></li>
+<li><strong>Name</strong>: e.g., <code>Production Server</code></li>
+<li><strong>Region</strong>: e.g., <code>us-east-1</code></li>
+<li>Click <strong>Add</strong></li>
+</ol>
+<p><strong>To add an RDS instance:</strong></p>
+<ol>
+<li>Click <strong>RDS</strong> in the navigation</li>
+<li>Click <strong>Add RDS Instance</strong> button</li>
+<li>Enter:</li>
+<li><strong>Instance Identifier</strong>: e.g., <code>production-db</code></li>
+<li><strong>Engine</strong>: e.g., <code>mysql</code>, <code>postgres</code>, <code>oracle-se</code>, etc.</li>
+<li><strong>Region</strong>: e.g., <code>us-east-1</code></li>
+<li>Click <strong>Add</strong></li>
+</ol>
+<hr />
+<h2 id="configuration-options">Configuration Options</h2>
+<h3 id="environment-variables">Environment Variables</h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SECRET_KEY</code></td>
+<td>Flask secret key for sessions</td>
+<td><code>dev-secret-key-change-in-production</code></td>
+</tr>
+<tr>
+<td><code>AWS_ACCESS_KEY_ID</code></td>
+<td>AWS IAM Access Key</td>
+<td>(empty - must be set)</td>
+</tr>
+<tr>
+<td><code>AWS_SECRET_ACCESS_KEY</code></td>
+<td>AWS IAM Secret Key</td>
+<td>(empty - must be set)</td>
+</tr>
+<tr>
+<td><code>AWS_DEFAULT_REGION</code></td>
+<td>Default AWS region</td>
+<td><code>us-east-1</code></td>
+</tr>
+<tr>
+<td><code>DB_PATH</code></td>
+<td>Path to SQLite database</td>
+<td><code>instance/app.db</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changing-configuration">Changing Configuration</h3>
+<p><strong>Option 1: Via docker-compose.yml</strong></p>
+<p><code>yaml
+environment:
+  - AWS_DEFAULT_REGION=eu-west-1
+  - SECRET_KEY=my-new-secret-key</code></p>
+<p><strong>Option 2: Via environment file</strong></p>
+<p>Create a <code>.env</code> file:</p>
+<p><code>AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/...
+AWS_DEFAULT_REGION=us-east-1
+SECRET_KEY=my-secret-key</code></p>
+<p>Then update docker-compose.yml:</p>
+<p><code>yaml
+env_file:
+  - .env</code></p>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="container-wont-start">Container won't start</h3>
+<p>```bash</p>
+<h1 id="check-container-logs">Check container logs</h1>
+<p>docker-compose logs</p>
+<h1 id="common-issues">Common issues:</h1>
+<h1 id="-port-5000-already-in-use-change-port-in-docker-composeyml">- Port 5000 already in use → change port in docker-compose.yml</h1>
+<h1 id="-missing-aws-credentials-verify-environment-variables">- Missing AWS credentials → verify environment variables</h1>
+<p>```</p>
+<h3 id="cannot-connect-to-aws">Cannot connect to AWS</h3>
+<ol>
+<li>Verify credentials are correct</li>
+<li>Check IAM user has required permissions</li>
+<li>Ensure region is correct</li>
+<li>Check AWS credentials are not expired</li>
+</ol>
+<h3 id="database-error">Database error</h3>
+<p>```bash</p>
+<h1 id="remove-and-recreate-database">Remove and recreate database</h1>
+<p>rm -rf instance/app.db
+docker-compose restart
+```</p>
+<h3 id="reset-to-default">Reset to default</h3>
+<p>```bash</p>
+<h1 id="stop-container-remove-database-rebuild">Stop container, remove database, rebuild</h1>
+<p>docker-compose down
+rm -rf instance/app.db
+docker-compose up -d --build
+```</p>
+<hr />
+<h2 id="useful-docker-commands">Useful Docker Commands</h2>
+<p>```bash</p>
+<h1 id="view-logs">View logs</h1>
+<p>docker-compose logs -f</p>
+<h1 id="restart-application">Restart application</h1>
+<p>docker-compose restart</p>
+<h1 id="stop-application">Stop application</h1>
+<p>docker-compose down</p>
+<h1 id="rebuild-after-changes">Rebuild after changes</h1>
+<p>docker-compose up -d --build</p>
+<h1 id="access-container-shell">Access container shell</h1>
+<p>docker-compose exec webapp sh
+```</p>
+<hr />
+<h2 id="security-notes">Security Notes</h2>
+<ol>
+<li><strong>Never commit</strong> AWS credentials to version control</li>
+<li><strong>Use IAM roles</strong> where possible instead of access keys</li>
+<li><strong>Rotate credentials</strong> regularly</li>
+<li><strong>Use strong SECRET_KEY</strong> in production</li>
+<li><strong>Enable HTTPS</strong> with reverse proxy (nginx) for production</li>
+</ol>
+<hr />
+<h2 id="support">Support</h2>
+<p>For issues or questions, check:
+- Application logs: <code>docker-compose logs</code>
+- AWS CloudWatch logs for API errors
+- IAM policy simulator for permission issues</p>
+</body>
+</html>

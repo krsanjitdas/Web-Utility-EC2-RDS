@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h2>
+
+<div class="card">
+    <div class="card-header">
+        <ul class="nav nav-tabs card-header-tabs" id="dashboardTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="ec2-tab" data-bs-toggle="tab" data-bs-target="#ec2-panel" type="button" role="tab">
+                    <i class="bi bi-box-seam me-1"></i>EC2 Instances
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="rds-tab" data-bs-toggle="tab" data-bs-target="#rds-panel" type="button" role="tab">
+                    <i class="bi bi-database me-1"></i>RDS Instances
+                </button>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="tab-content" id="dashboardTabsContent">
+            <div class="tab-pane fade show active" id="ec2-panel" role="tabpanel" aria-labelledby="ec2-tab">
+                {% if ec2_instances %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Name</th>
+                                <th>Instance ID</th>
+                                <th>Region</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ec2 in ec2_instances %}
+                            <tr>
+                                <td>
+                                    {% set status = ec2.status %}
+                                    {% if status.startswith('error:') %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status.replace('error: ', '') }}</span>
+                                    </span>
+                                    {% elif status in ['starting', 'stopping', 'pending'] %}
+                                    <span class="status-indicator status-pending" title="Processing..."></span>
+                                    {% elif status == 'running' %}
+                                    <span class="status-indicator status-running" title="Running"></span>
+                                    {% elif status == 'stopped' %}
+                                    <span class="status-indicator status-stopped" title="Stopped"></span>
+                                    {% else %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status }}</span>
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ec2.name }}</td>
+                                <td><code>{{ ec2.instance_id }}</code></td>
+                                <td>{{ ec2.region }}</td>
+                                <td>
+                                    {% if status == 'running' %}
+                                    <a href="{{ url_for('ec2.stop', instance_id=ec2.id) }}" class="btn btn-danger btn-sm btn-action">
+                                        <i class="bi bi-stop-fill me-1"></i>Stop
+                                    </a>
+                                    {% elif status in ['stopped'] and session.can_stop_ec2 %}
+                                    <a href="{{ url_for('ec2.start', instance_id=ec2.id) }}" class="btn btn-success btn-sm btn-action">
+                                        <i class="bi bi-play-fill me-1"></i>Start
+                                    </a>
+                                    {% elif status in ['starting', 'stopping', 'pending'] %}
+                                    <button class="btn btn-secondary btn-sm btn-action" disabled>
+                                        <i class="bi bi-hourglass-split me-1"></i>Processing...
+                                    </button>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No EC2 instances. <a href="{{ url_for('ec2.list') }}">Manage EC2</a></p>
+                {% endif %}
+            </div>
+            <div class="tab-pane fade" id="rds-panel" role="tabpanel" aria-labelledby="rds-tab">
+                {% if rds_instances %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Engine</th>
+                                <th>Identifier</th>
+                                <th>Region</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rds in rds_instances %}
+                            <tr>
+                                <td>
+                                    {% set status = rds.status %}
+                                    {% if status.startswith('error:') %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status.replace('error: ', '') }}</span>
+                                    </span>
+                                    {% elif status in ['starting', 'stopping', 'pending', 'modifying', 'backup'] %}
+                                    <span class="status-indicator status-pending" title="Processing..."></span>
+                                    {% elif status == 'available' %}
+                                    <span class="status-indicator status-running" title="Available"></span>
+                                    {% elif status in ['stopped'] %}
+                                    <span class="status-indicator status-stopped" title="Stopped"></span>
+                                    {% else %}
+                                    <span class="status-indicator status-error">
+                                        <span class="tooltip-error">{{ status }}</span>
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ rds.engine }}</td>
+                                <td><code>{{ rds.instance_identifier }}</code></td>
+                                <td>{{ rds.region }}</td>
+                                <td>
+                                    {% if status == 'available' %}
+                                    <a href="{{ url_for('rds.stop', instance_id=rds.id) }}" class="btn btn-danger btn-sm btn-action">
+                                        <i class="bi bi-stop-fill me-1"></i>Stop
+                                    </a>
+                                    {% elif status in ['stopped'] and session.can_stop_rds %}
+                                    <a href="{{ url_for('rds.start', instance_id=rds.id) }}" class="btn btn-success btn-sm btn-action">
+                                        <i class="bi bi-play-fill me-1"></i>Start
+                                    </a>
+                                    {% elif status in ['starting', 'stopping', 'pending', 'modifying'] %}
+                                    <button class="btn btn-secondary btn-sm btn-action" disabled>
+                                        <i class="bi bi-hourglass-split me-1"></i>Processing...
+                                    </button>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No RDS instances. <a href="{{ url_for('rds.list') }}">Manage RDS</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

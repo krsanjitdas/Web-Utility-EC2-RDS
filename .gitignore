@@ -1,0 +1,23 @@
+# Environment
+.env
+.env.local
+
+# Database
+instance/
+*.db
+
+# Uploads
+static/uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
