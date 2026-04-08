@@ -117,6 +117,7 @@ def start(instance_id):
         flash('You do not have permission to start RDS instances')
         return redirect(url_for('rds.list'))
     
+    aws_client = AWSClient.get_instance()
     rds = rds_model.get_by_id(instance_id)
     if rds:
         result = aws_client.start_rds(rds['instance_identifier'], rds['region'])
@@ -139,6 +140,7 @@ def stop(instance_id):
         flash('You do not have permission to stop RDS instances')
         return redirect(url_for('rds.list'))
     
+    aws_client = AWSClient.get_instance()
     rds = rds_model.get_by_id(instance_id)
     if rds:
         result = aws_client.stop_rds(rds['instance_identifier'], rds['region'])

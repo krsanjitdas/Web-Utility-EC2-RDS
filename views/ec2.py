@@ -123,6 +123,7 @@ def start(instance_id):
         flash('You do not have permission to start EC2 instances')
         return redirect(url_for('ec2.list'))
     
+    aws_client = AWSClient.get_instance()
     ec2 = ec2_model.get_by_id(instance_id)
     if ec2:
         result = aws_client.start_ec2(ec2['instance_id'], ec2['region'])
@@ -145,6 +146,7 @@ def stop(instance_id):
         flash('You do not have permission to stop EC2 instances')
         return redirect(url_for('ec2.list'))
     
+    aws_client = AWSClient.get_instance()
     ec2 = ec2_model.get_by_id(instance_id)
     if ec2:
         result = aws_client.stop_ec2(ec2['instance_id'], ec2['region'])
